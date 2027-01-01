@@ -1,0 +1,26 @@
+{
+ "id": "com.mingzi.dockfade",
+ "name": "Dock 背景淡化",
+ "version": "1.0-zh1",
+ "author": "mingzi、mingzi88066 · 007over汉化",
+ "description": "iOS 27「Dock 栏」类插件。",
+ "section": "Dock 栏",
+ "only": "bar",
+ "icon": "https://minhdepzai11200-hash.github.io/John-Herry-Repo/icons/com.mingzi.dockfade.png",
+ "prefs": [
+  {
+   "key": "opacity",
+   "title": "Dock 背景不透明度（%）",
+   "kind": "slider",
+   "default": 100,
+   "min": 0,
+   "max": 100,
+   "step": 5
+  },
+  {
+   "kind": "note",
+   "title": "设为 0 可完全隐藏 Dock 背景。对于 iPhone Duo、iPad 的悬浮 Dock，请使用源中内置的 ClearDock。"
+  }
+ ],
+ "script": "// DockFade - scales the alpha of the dock background.\n// SpringBoard sets that alpha through -[SBDockView setBackgroundAlpha:]; the hook scales every value it sets,\n// so the setting also survives rotation, theme changes and a dock that is built again.\n\nhook(\"SBDockView\", \"setBackgroundAlpha:\", (self, orig, alpha) => {\n  orig(alpha * Number(pref(\"opacity\")) / 100);\n});\n\n// The dock that is on screen already got its alpha before the settings changed. Setting it to 1 again passes\n// through the hook above (with the tweak switched off the hook passes it on unchanged, so this also restores it).\nfunction refresh() {\n  for (const dock of views(\"SBDockView\")) {\n    try {\n      if (dock.respondsToSelector_(\"setBackgroundAlpha:\")) dock.setBackgroundAlpha_(1);\n    } catch (e) { log(\"dock not updated: \" + e); }\n  }\n}\nrefresh();\nonPrefs(refresh);\nonSwitch(refresh);\n"
+}
