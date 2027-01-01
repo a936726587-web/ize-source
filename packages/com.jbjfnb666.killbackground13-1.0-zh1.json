@@ -1,0 +1,22 @@
+{
+ "id": "com.jbjfnb666.killbackground13",
+ "name": "清空后台",
+ "version": "1.0-zh1",
+ "author": "jbjfnb666 · 007over汉化",
+ "description": "iOS 27「Dock 栏」类插件。",
+ "section": "Dock 栏",
+ "icon": "https://minhdepzai11200-hash.github.io/John-Herry-Repo/icons/com.jbjfnb666.killbackground13.png",
+ "prefs": [
+  {
+   "key": "enabled",
+   "title": "应用切换器出现时结束所有应用",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "kind": "note",
+   "title": "原版 KillBackground13 lite（Cypwn xyz.cypwn.killbackground13）的脚本移植；另见 KillControl。"
+  }
+ ],
+ "script": "\nfunction responds(o, s) { if (!o) return false; try { return !!o.call(\"respondsToSelector:\", s); } catch (e) { return false; } }\nhook(\"SBFluidSwitcherViewController\", \"viewDidAppear:\", (self, orig, animated) => {\n  orig(animated);\n  if (!pref(\"enabled\")) return;\n  after(0.6, () => {\n    try {\n      const C = cls(\"SBMainSwitcherControllerCoordinator\"); if (!C || !responds(C, \"sharedInstance\")) return;\n      const coord = C.call(\"sharedInstance\"); if (!coord) return;\n      let layouts = null;\n      if (responds(coord, \"recentAppLayouts\")) layouts = coord.call(\"recentAppLayouts\"); else if (responds(coord, \"_recentAppLayouts\")) layouts = coord.call(\"_recentAppLayouts\");\n      if (!layouts || !layouts.length) return;\n      let n = 0;\n      if (responds(coord, \"_removeAppLayout:forReason:\")) { for (const l of layouts) { try { coord.call(\"_removeAppLayout:forReason:\", l, 0); n++; } catch (e) { } } }\n      log(\"removed \" + n);\n    } catch (e) { log(\"kill: \" + e); }\n  });\n});\nlog(\"started\");\n"
+}

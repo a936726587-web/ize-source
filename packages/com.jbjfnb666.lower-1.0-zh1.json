@@ -1,0 +1,22 @@
+{
+ "id": "com.jbjfnb666.lower",
+ "name": "小写标签",
+ "version": "1.0-zh1",
+ "author": "jbjfnb666 · 007over汉化",
+ "description": "iOS 27「主屏幕」类插件。",
+ "section": "主屏幕",
+ "icon": "https://minhdepzai11200-hash.github.io/John-Herry-Repo/icons/com.jbjfnb666.lower.png",
+ "prefs": [
+  {
+   "key": "enabled",
+   "title": "SpringBoard 文字小写",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "kind": "note",
+   "title": "原版的移植版（Cypwn xyz.cypwn.low）。"
+  }
+ ],
+ "script": "\nhook(\"UILabel\", \"setText:\", (self, orig, text) => {\n  try { if (pref(\"enabled\") && typeof text === \"string\") text = text.toLowerCase(); } catch (e) { }\n  return orig(text);\n});\nhook(\"UIButton\", \"setTitle:forState:\", (self, orig, title, state) => {\n  try { if (pref(\"enabled\") && typeof title === \"string\") title = title.toLowerCase(); } catch (e) { }\n  return orig(title, state);\n});\nlog(\"started\");\n"
+}
