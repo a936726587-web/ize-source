@@ -1,0 +1,118 @@
+{
+ "id": "fr.yv5b0.toutfermer",
+ "name": "一键关闭全部应用",
+ "version": "1.2.2",
+ "author": "YV5B0",
+ "description": "应用切换器里加一个液态玻璃按钮，一键关掉所有应用。",
+ "section": "多任务",
+ "prefs": [
+  {
+   "key": "langue",
+   "title": "语言",
+   "kind": "choice",
+   "default": "Automatique · Automatic",
+   "options": [
+    "Automatique · Automatic",
+    "Français",
+    "English",
+    "Español",
+    "Deutsch",
+    "Italiano",
+    "Português",
+    "Nederlands",
+    "Polski",
+    "Türkçe",
+    "Русский",
+    "Українська",
+    "العربية",
+    "Tiếng Việt",
+    "简体中文",
+    "繁體中文",
+    "日本語",
+    "한국어"
+   ]
+  },
+  {
+   "key": "forme",
+   "title": "按钮形状",
+   "kind": "choice",
+   "default": "Texte · Text",
+   "options": [
+    "Texte · Text",
+    "Rond avec poubelle · Round with trash can"
+   ]
+  },
+  {
+   "key": "texte",
+   "title": "按钮文字（留空 = 自动）",
+   "kind": "text",
+   "default": ""
+  },
+  {
+   "key": "position",
+   "title": "位置",
+   "kind": "choice",
+   "default": "En bas · Bottom",
+   "options": [
+    "En bas · Bottom",
+    "En haut · Top",
+    "En bas à gauche · Bottom left",
+    "En bas à droite · Bottom right"
+   ]
+  },
+  {
+   "key": "style",
+   "title": "样式",
+   "kind": "choice",
+   "default": "Verre · Glass",
+   "options": [
+    "Verre · Glass",
+    "Verre rouge · Red glass"
+   ]
+  },
+  {
+   "key": "confirmer",
+   "title": "要求确认",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "musique",
+   "title": "保留正在播放音乐的应用 · 保留正在播放音乐的应用",
+   "kind": "switch",
+   "default": true
+  },
+  {
+   "key": "outils",
+   "title": "保留 jinsb 和 Cyanide",
+   "kind": "switch",
+   "default": true
+  },
+  {
+   "key": "garder",
+   "title": "要保留的应用，用逗号分隔 · 要保留的应用，用逗号分隔",
+   "kind": "text",
+   "default": ""
+  },
+  {
+   "key": "vibration",
+   "title": "振动 · 触感反馈",
+   "kind": "switch",
+   "default": true
+  },
+  {
+   "kind": "note",
+   "title": "打开应用切换器并点按按钮：每个应用都会像被你滑掉一样关闭。"
+  },
+  {
+   "kind": "note",
+   "title": "作者：YV5B0 · Twitter/X：@YV5B0"
+  },
+  {
+   "kind": "note",
+   "title": "选项对照（选项本身是脚本识别的值，保持原文）：Automatique · Automatic=自动；Español=西班牙语；Italiano=意大利语；Português=葡萄牙语；Nederlands=荷兰语；Polski=波兰语；Türkçe=土耳其语；Русский=俄语；Українська=乌克兰语；العربية=阿拉伯语；Tiếng Việt=越南语；Texte · Text=文字；Rond avec poubelle · Round with trash can=带垃圾桶的圆形；En bas · Bottom=底部；En haut · Top=顶部；En bas à gauche · Bottom left=左下角；En bas à droite · Bottom right=右下角；Verre · Glass=玻璃；Verre rouge · Red glass=红色玻璃"
+  }
+ ],
+ "script": "// CloseMultitâche : un bouton dans le sélecteur d'apps, qui ferme toutes les apps d'un coup.\n// Le bouton a sa propre petite fenêtre, montrée seulement quand le sélecteur est ouvert. Licence GPLv3.\nconst ETIQUETTE = 730600, CARTE = \"SBFluidSwitcherItemContainer\";\nlet actif = true, fenetre = null, bouton = null, visible = false, vus = 0, attente = 0, occupe = false, cartes = [], avertis = {};\nfunction noter(m) { if (!avertis[m]) { avertis[m] = true; log(\"CloseMultitâche : \" + m); } }\nconst connait = (o, s) => !!o && !!o.respondsToSelector_(s);\nconst app = () => cls(\"UIApplication\").sharedApplication();\nconst simple = t => String(t || \"\").normalize(\"NFD\").replace(/[\\u0300-\\u036f]/g, \"\").toLowerCase().trim();\nconst W = Math.min(device.width, device.height), H = Math.max(device.width, device.height);\n\n// ======== le sélecteur d'apps d'iOS ========\nlet chef = null;\nfunction selecteur() {\n  if (chef) return chef;\n  for (const nom of [\"SBMainSwitcherControllerCoordinator\", \"SBMainSwitcherViewController\"]) {\n    const c = cls(nom);\n    if (!c) continue;\n    // « IfExists » d'abord : l'autre peut lancer une longue préparation\n    for (const s of [\"sharedInstanceIfExists\", \"sharedInstance\"]) if (connait(c, s)) { chef = c.call(s); if (chef) return chef; break; }\n  }\n  return null;\n}\n// Ce que dit iOS : true, false, ou null s'il ne répond pas à cette question\nfunction annonce() {\n  const s = selecteur();\n  for (const q of [\"isAnySwitcherVisible\", \"isMainSwitcherVisible\", \"isSwitcherVisible\"]) if (connait(s, q)) return !!s.call(q);\n  return null;\n}\n// Ce que montrent les cartes : une app ouverte remplit l'écran, une carte du sélecteur est plus petite\nfunction page(carte) {\n  let etage = [carte];\n  for (let i = 0; i < 3; i++) {\n    const suite = [];\n    for (const v of etage) for (const e of v.subviews()) { if (/PageView/.test(String(e))) return e; suite.push(e); }\n    etage = suite.slice(0, 12);\n  }\n  return carte;\n}\nfunction regard() {\n  cartes = cartes.filter(c => !!c.vue.window());\n  if (!cartes.length) return null;\n  for (const c of cartes.slice(-5)) {\n    if (!c.page) c.page = page(c.vue);\n    const b = c.page.bounds(), r = c.page.convertRect_toView_(b, null), large = Math.min(r[2], r[3]), part = large / W;\n    if (!(part > 0.25 && part < 0.96)) continue;\n    if (r[0] + r[2] < 20 || r[0] > H || r[1] + r[3] < 20 || r[1] > H) continue;\n    let v = c.vue, montre = true;\n    for (let i = 0; v && i < 12 && montre; i++, v = v.superview()) if (v.isHidden() || v.alpha() < 0.05) montre = false;\n    if (montre) return true;\n  }\n  return false;\n}\nfunction ouvert() {\n  const a = annonce();\n  if (a === false) return false;\n  const r = regard();\n  if (a && r === false) noter(\"iOS dit ouvert, les cartes disent non\");\n  return a === null ? r === true : r !== false;\n}\n\n// ======== fermer ========\nfunction nomDe(id) {\n  const c = cls(\"SBApplicationController\");\n  const a = connait(c, \"sharedInstance\") ? c.sharedInstance().applicationWithBundleIdentifier_(id) : null;\n  return a && connait(a, \"displayName\") ? String(a.displayName() || \"\") : \"\";\n}\nfunction enLecture() {\n  const c = cls(\"SBMediaController\");\n  if (!connait(c, \"sharedInstance\")) return \"\";\n  const m = c.sharedInstance(), a = connait(m, \"nowPlayingApplication\") ? m.nowPlayingApplication() : null;\n  return a ? String(a.bundleIdentifier()) : \"\";\n}\nfunction identifiants() {\n  const s = selecteur(), ids = [];\n  const piles = connait(s, \"recentAppLayouts\") ? s.recentAppLayouts() : cartes.filter(c => connait(c.vue, \"appLayout\")).map(c => c.vue.appLayout());\n  for (const pile of piles || []) {\n    if (!connait(pile, \"allItems\")) continue;\n    for (const e of pile.allItems() || []) {\n      const id = connait(e, \"bundleIdentifier\") ? String(e.bundleIdentifier() || \"\") : \"\";\n      if (id && !ids.includes(id)) ids.push(id);\n    }\n  }\n  return ids;\n}\nfunction vibrer(type) {\n  if (!pref(\"vibration\")) return;\n  const g = cls(\"UINotificationFeedbackGenerator\");\n  if (g) g.alloc().init().notificationOccurred_(type);        // 0 : réussi, 1 : attention\n}\nfunction toutFermer() {\n  const s = selecteur();\n  if (!connait(s, \"_deleteAppLayoutsMatchingBundleIdentifier:\")) { noter(\"cette version d'iOS ne permet pas de fermer les apps ainsi\"); vibrer(1); return; }\n  const musique = pref(\"musique\") ? enLecture() : \"\", gardes = String(pref(\"garder\") || \"\").split(\",\").map(simple).filter(Boolean);\n  const file = identifiants().filter(id => {\n    if (id === musique) return false;\n    const nom = simple(nomDe(id));\n    return !(pref(\"outils\") && /jinsb|cyanide/i.test(nom + \" \" + id)) && !gardes.includes(nom);\n  });\n  log(\"CloseMultitâche : \" + file.length + \" app(s) à fermer\");\n  vibrer(file.length ? 0 : 1);\n  if (!file.length) return;\n  occupe = true;\n  const suite = () => {                                        // l'une après l'autre, pour voir partir les cartes\n    const id = file.shift();\n    if (!id) { occupe = false; return; }\n    s.call(\"_deleteAppLayoutsMatchingBundleIdentifier:\", id);\n    after(0.06, suite);\n  };\n  suite();\n}\nfunction toucher() {\n  if (!actif || !visible || occupe) return;\n  if (pref(\"confirmer\") && Date.now() > attente) {\n    attente = Date.now() + 2500;\n    habiller(true); placer();\n    after(2.6, () => { if (Date.now() >= attente) { habiller(); placer(); } });\n    return;\n  }\n  attente = 0;\n  habiller(); placer();\n  toutFermer();\n}\n\n// ======== langues ========\n// [bouton, confirmation]\nconst LANGUES = {\n  fr: [\"Tout fermer\", \"Confirmer ?\"], en: [\"Close All\", \"Confirm?\"], es: [\"Cerrar todo\", \"¿Confirmar?\"], de: [\"Alle schließen\", \"Bestätigen?\"],\n  it: [\"Chiudi tutto\", \"Confermi?\"], pt: [\"Fechar tudo\", \"Confirmar?\"], nl: [\"Sluit alles\", \"Bevestigen?\"], pl: [\"Zamknij wszystko\", \"Potwierdzić?\"],\n  tr: [\"Tümünü kapat\", \"Onayla?\"], ru: [\"Закрыть все\", \"Подтвердить?\"], uk: [\"Закрити все\", \"Підтвердити?\"], ar: [\"إغلاق الكل\", \"تأكيد؟\"], vi: [\"Đóng tất cả\", \"Xác nhận?\"],\n  zh: [\"全部关闭\", \"确认？\"], \"zh-Hant\": [\"全部關閉\", \"確認？\"], ja: [\"すべて閉じる\", \"確認しますか？\"], ko: [\"모두 닫기\", \"확인할까요?\"]\n};\nconst CHOIX = { \"Français\": \"fr\", \"English\": \"en\", \"Español\": \"es\", \"Deutsch\": \"de\", \"Italiano\": \"it\", \"Português\": \"pt\", \"Nederlands\": \"nl\", \"Polski\": \"pl\", \"Türkçe\": \"tr\",\n  \"Русский\": \"ru\", \"Українська\": \"uk\", \"العربية\": \"ar\", \"Tiếng Việt\": \"vi\", \"简体中文\": \"zh\", \"繁體中文\": \"zh-Hant\", \"日本語\": \"ja\", \"한국어\": \"ko\" };\nfunction langue() {\n  const choix = CHOIX[pref(\"langue\")];\n  if (choix) return choix;\n  for (const l of cls(\"NSLocale\").preferredLanguages() || []) {        // celles de l'iPhone, par ordre de préférence\n    const t = String(l);\n    if (/^zh/.test(t)) return /Hant|TW|HK|MO/.test(t) ? \"zh-Hant\" : \"zh\";\n    if (LANGUES[t.slice(0, 2)]) return t.slice(0, 2);\n  }\n  return \"en\";\n}\nconst largeur = t => Math.round(Math.min(300, Math.max(140, 66 + Array.from(t).reduce((n, c) => n + (c.charCodeAt(0) > 0x2E00 ? 17.5 : 9.3), 0))));\n\n// ======== le bouton ========\nfunction scene() {\n  const a = app();\n  if (connait(a, \"windowSceneManager\")) {\n    const g = a.windowSceneManager(), s = connait(g, \"activeDisplayWindowScene\") ? g.activeDisplayWindowScene() : null;\n    if (s) return s;\n  }\n  const f = a.keyWindow() || (a.windows() || [])[0];\n  return f ? f.windowScene() : null;\n}\nconst ROND = 58;\nlet TAILLE = [168, 48];\nconst rond = () => /^Rond/.test(pref(\"forme\"));\nfunction habiller(demande) {\n  if (!bouton) return;\n  const C = cls(\"UIButtonConfiguration\"), U = cls(\"UIColor\"), rouge = /rouge/i.test(pref(\"style\")) || !!demande, mots = LANGUES[langue()];\n  const mot = demande ? mots[1] : String(pref(\"texte\") || \"\").trim() || mots[0];\n  const sorte = (rouge ? [\"prominentGlassButtonConfiguration\"] : [\"glassButtonConfiguration\"]).concat(\"grayButtonConfiguration\").find(s => connait(C, s));\n  const c = C.call(sorte);\n  if (rond()) {                                                 // comme la lampe et l'appareil photo de l'écran verrouillé\n    TAILLE = [ROND, ROND];\n    c.setImage_(cls(\"UIImage\").systemImageNamed_(demande ? \"checkmark\" : \"trash.fill\"));\n    c.setPreferredSymbolConfigurationForImage_(cls(\"UIImageSymbolConfiguration\").call(\"configurationWithPointSize:weight:\", 23, 5));\n    c.setContentInsets_([0, 0, 0, 0]);\n  } else {\n    TAILLE = [largeur(mot), 48];\n    c.setTitle_(mot);\n    c.setImage_(cls(\"UIImage\").systemImageNamed_(demande ? \"exclamationmark\" : \"xmark\"));\n    c.setImagePadding_(8);\n  }\n  c.setCornerStyle_(4);                                        // en gélule\n  c.setBaseForegroundColor_(U.whiteColor());\n  if (rouge) c.setBaseBackgroundColor_(U.systemRedColor());\n  bouton.setConfiguration_(c);\n  bouton.setAccessibilityLabel_(mot);\n}\nfunction construire() {\n  if (fenetre) return true;\n  const s = scene();\n  if (!s) return false;\n  for (const f of views(\"UIWindow\")) if (f.tag() === ETIQUETTE) f.setHidden_(true);\n  const f = cls(\"UIWindow\").alloc().initWithWindowScene_(s);\n  f.setTag_(ETIQUETTE);\n  f.setWindowLevel_(9000);\n  f.setBackgroundColor_(cls(\"UIColor\").clearColor());\n  f.setOpaque_(false);\n  f.setOverrideUserInterfaceStyle_(2);\n  bouton = cls(\"UIButton\").buttonWithType_(0);\n  bouton.setTag_(ETIQUETTE);\n  // L'action ne fait rien d'elle-même : c'est son passage que le crochet plus bas remarque.\n  bouton.addTarget_action_forControlEvents_(bouton, \"setNeedsLayout\", 64);\n  f.addSubview_(bouton);\n  whenGone(f, \"setHidden:\", 1);\n  fenetre = f;\n  habiller();\n  return true;\n}\nfunction orientation() {\n  const a = app(), o = connait(a, \"activeInterfaceOrientation\") ? Number(a.activeInterfaceOrientation()) : 1;\n  return o >= 1 && o <= 4 ? o : 1;\n}\nfunction placer() {\n  const o = orientation(), cote = o >= 3, haut = /haut/i.test(pref(\"position\")), d = haut ? (cote ? 36 : 78) : (cote ? 44 : rond() ? 87 : 76);\n  const loin = (cote ? W : H) / 2 - d, dy = haut ? -loin : loin;          // du centre de l'écran, dans le sens de l'interface\n  const [l, h] = TAILLE, [a, b] = cote ? [h, l] : [l, h], angle = [0, 0, Math.PI, Math.PI / 2, -Math.PI / 2][o], c = Math.cos(angle), s = Math.sin(angle);\n  const bord = (cote ? H : W) / 2 - (rond() ? 83 : l / 2 + 24), dx = /gauche/.test(pref(\"position\")) ? -bord : /droite/.test(pref(\"position\")) ? bord : 0;\n  const x = W / 2 + dx * c - dy * s, y = H / 2 + dx * s + dy * c;\n  fenetre.setFrame_([x - a / 2, y - b / 2, a, b]);\n  bouton.setTransform_([1, 0, 0, 1, 0, 0]);\n  bouton.setBounds_([0, 0, l, h]);\n  bouton.setCenter_([a / 2, b / 2]);\n  bouton.setTransform_([c, s, -s, c, 0, 0]);\n}\nfunction fondu(vers) {\n  const V = cls(\"UIView\");\n  V.beginAnimations_context_(null, null);\n  V.setAnimationDuration_(0.22);\n  fenetre.setAlpha_(vers);\n  V.commitAnimations();\n}\nfunction montrer(oui) {\n  if (oui === visible) return;\n  if (oui) {\n    if (!construire()) { noter(\"pas encore d'écran où poser le bouton\"); return; }\n    visible = true;\n    attente = 0;\n    habiller(); placer();\n    fenetre.setAlpha_(0);\n    fenetre.setHidden_(false);\n    fondu(1);\n    noter(\"sélecteur ouvert, bouton affiché\");\n  } else {\n    visible = false;\n    fondu(0);\n    after(0.25, () => { if (!visible) fenetre.setHidden_(true); });\n  }\n}\n\n// ======== surveillance ========\nfunction verifier() {\n  if (!actif) return;\n  try {\n    const o = ouvert();\n    vus = o ? vus + 1 : 0;\n    if (!o) montrer(false); else if (vus >= 2) montrer(true);          // deux fois de suite : pas pendant un simple retour à l'accueil\n  } catch (e) { noter(\"surveillance : \" + e); }\n}\nlet regle = false;\nfunction demarrer() {\n  if (regle) return;\n  regle = true;\n  const retenir = vue => { if (!cartes.some(c => c.vue.isEqual_(vue))) cartes.push({ vue, page: null }); if (cartes.length > 40) cartes.shift(); };\n  for (const v of views(CARTE)) retenir(v);\n  const a = hook(CARTE, \"didMoveToWindow\", (vue, orig) => { orig(); after(0, () => { try { if (vue.window()) retenir(vue); } catch (e) { noter(\"carte : \" + e); } }); });\n  const b = hook(\"UIControl\", \"sendAction:to:forEvent:\", (c, orig, action, cible, evenement) => {\n    if (c.tag() === ETIQUETTE) after(0, () => { try { toucher(); } catch (e) { occupe = false; noter(\"fermeture : \" + e); } });\n    return orig();\n  });\n  const s = selecteur();\n  log(\"CloseMultitâche : crochets\", a, b, \"- sélecteur\", s ? String(s).slice(0, 48) : \"introuvable\", \"- visible :\", annonce(), \"- liste :\", connait(s, \"recentAppLayouts\"), \"- langue :\", langue(), \"- fermeture :\", connait(s, \"_deleteAppLayoutsMatchingBundleIdentifier:\"));\n  every(0.35, verifier);\n}\nonPrefs(() => { if (fenetre) { habiller(); placer(); } });\nonSwitch(etat => { actif = etat; avertis = {}; if (!etat && visible) montrer(false); });\nafter(3, demarrer);\n",
+ "iconData": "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"
+}

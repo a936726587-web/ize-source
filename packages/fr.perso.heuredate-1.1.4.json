@@ -1,0 +1,79 @@
+{
+ "id": "fr.perso.heuredate",
+ "name": "状态栏时间与日期",
+ "version": "1.1.4",
+ "author": "YV5B0",
+ "description": "状态栏时间下方显示日期，跨应用大小保持一致。",
+ "section": "状态栏",
+ "prefs": [
+  {
+   "key": "langue",
+   "title": "语言",
+   "kind": "choice",
+   "default": "Automatique · Automatic",
+   "options": [
+    "Automatique · Automatic",
+    "Français",
+    "English",
+    "Español",
+    "Deutsch",
+    "Italiano",
+    "Português",
+    "Nederlands",
+    "Polski",
+    "Türkçe",
+    "Русский",
+    "Українська",
+    "العربية",
+    "Tiếng Việt",
+    "简体中文",
+    "繁體中文",
+    "日本語",
+    "한국어"
+   ]
+  },
+  {
+   "key": "format",
+   "title": "日期格式",
+   "kind": "choice",
+   "default": "jeu. 31 déc.",
+   "options": [
+    "jeu. 31 déc.",
+    "jeu. 31/12",
+    "31/12/2026"
+   ]
+  },
+  {
+   "key": "tailleHeure",
+   "title": "时间大小",
+   "kind": "slider",
+   "default": 15,
+   "min": 8,
+   "max": 20,
+   "step": 0.5
+  },
+  {
+   "key": "tailleDate",
+   "title": "日期大小",
+   "kind": "slider",
+   "default": 9,
+   "min": 5,
+   "max": 14,
+   "step": 0.5
+  },
+  {
+   "kind": "note",
+   "title": "关闭 2nd 和 2nd Clock Fix：此插件可替代两者。"
+  },
+  {
+   "kind": "note",
+   "title": "由YV5B0制作 · Twitter/X：@YV5B0"
+  },
+  {
+   "kind": "note",
+   "title": "选项对照（选项本身是脚本识别的值，保持原文）：Automatique · Automatic=自动；Español=西班牙语；Italiano=意大利语；Português=葡萄牙语；Nederlands=荷兰语；Polski=波兰语；Türkçe=土耳其语；Русский=俄语；Українська=乌克兰语；العربية=阿拉伯语；Tiếng Việt=越南语；jeu. 31 déc.=12月31日周四；jeu. 31/12=周四 31/12"
+  }
+ ],
+ "script": "// Heure et Date : la date sous l'heure, en 17 langues, dans la barre d'état, à taille constante.\nlet actif = true;\nconst deja = {};\nfunction noter(message) { if (!deja[message]) { deja[message] = true; log(\"Heure et Date :\", message); } }\nconst limite = (v, min, max, defaut) => Math.min(max, Math.max(min, Number(v) || defaut));\n\n// ======== heure et date ========\nconst TEXTE = \"STUIStatusBarStringView\";\n// [modèle, jours depuis dimanche, mois] ; noms tirés des données de langue Unicode (CLDR)\nconst DATES = {\n  fr: [\"{j} {d} {m}\", \"dim.|lun.|mar.|mer.|jeu.|ven.|sam.\", \"janv.|févr.|mars|avr.|mai|juin|juil.|août|sept.|oct.|nov.|déc.\"],\n  en: [\"{j}, {m} {d}\", \"Sun|Mon|Tue|Wed|Thu|Fri|Sat\", \"Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec\"],\n  es: [\"{j}, {d} {m}\", \"dom|lun|mar|mié|jue|vie|sáb\", \"ene|feb|mar|abr|may|jun|jul|ago|sept|oct|nov|dic\"],\n  de: [\"{j}, {d}. {m}\", \"So.|Mo.|Di.|Mi.|Do.|Fr.|Sa.\", \"Jan.|Feb.|März|Apr.|Mai|Juni|Juli|Aug.|Sept.|Okt.|Nov.|Dez.\"],\n  it: [\"{j} {d} {m}\", \"dom|lun|mar|mer|gio|ven|sab\", \"gen|feb|mar|apr|mag|giu|lug|ago|set|ott|nov|dic\"],\n  pt: [\"{j}, {d} de {m}\", \"dom.|seg.|ter.|qua.|qui.|sex.|sáb.\", \"jan.|fev.|mar.|abr.|mai.|jun.|jul.|ago.|set.|out.|nov.|dez.\"],\n  nl: [\"{j} {d} {m}\", \"zo|ma|di|wo|do|vr|za\", \"jan|feb|mrt|apr|mei|jun|jul|aug|sep|okt|nov|dec\"],\n  pl: [\"{j}, {d} {m}\", \"niedz.|pon.|wt.|śr.|czw.|pt.|sob.\", \"sty|lut|mar|kwi|maj|cze|lip|sie|wrz|paź|lis|gru\"],\n  tr: [\"{d} {m} {j}\", \"Paz|Pzt|Sal|Çar|Per|Cum|Cmt\", \"Oca|Şub|Mar|Nis|May|Haz|Tem|Ağu|Eyl|Eki|Kas|Ara\"],\n  ru: [\"{j}, {d} {m}\", \"вс|пн|вт|ср|чт|пт|сб\", \"янв.|февр.|мар.|апр.|мая|июн.|июл.|авг.|сент.|окт.|нояб.|дек.\"],\n  uk: [\"{j}, {d} {m}\", \"нд|пн|вт|ср|чт|пт|сб\", \"січ.|лют.|бер.|квіт.|трав.|черв.|лип.|серп.|вер.|жовт.|лист.|груд.\"],\n  ar: [\"{j}، {d} {m}\", \"الأحد|الاثنين|الثلاثاء|الأربعاء|الخميس|الجمعة|السبت\", \"يناير|فبراير|مارس|أبريل|مايو|يونيو|يوليو|أغسطس|سبتمبر|أكتوبر|نوفمبر|ديسمبر\"],\n  vi: [\"{j}, {d} {m}\", \"CN|Thứ 2|Thứ 3|Thứ 4|Thứ 5|Thứ 6|Thứ 7\", \"thg 1|thg 2|thg 3|thg 4|thg 5|thg 6|thg 7|thg 8|thg 9|thg 10|thg 11|thg 12\"],\n  zh: [\"{m}月{d}日{j}\", \"周日|周一|周二|周三|周四|周五|周六\", \"1|2|3|4|5|6|7|8|9|10|11|12\"],\n  \"zh-Hant\": [\"{m}月{d}日{j}\", \"週日|週一|週二|週三|週四|週五|週六\", \"1|2|3|4|5|6|7|8|9|10|11|12\"],\n  ja: [\"{m}月{d}日({j})\", \"日|月|火|水|木|金|土\", \"1|2|3|4|5|6|7|8|9|10|11|12\"],\n  ko: [\"{m} {d}일 ({j})\", \"일|월|화|수|목|금|토\", \"1월|2월|3월|4월|5월|6월|7월|8월|9월|10월|11월|12월\"]\n};\nconst CHOIX = { \"Français\": \"fr\", \"English\": \"en\", \"Español\": \"es\", \"Deutsch\": \"de\", \"Italiano\": \"it\", \"Português\": \"pt\", \"Nederlands\": \"nl\", \"Polski\": \"pl\", \"Türkçe\": \"tr\",\n  \"Русский\": \"ru\", \"Українська\": \"uk\", \"العربية\": \"ar\", \"Tiếng Việt\": \"vi\", \"简体中文\": \"zh\", \"繁體中文\": \"zh-Hant\", \"日本語\": \"ja\", \"한국어\": \"ko\" };\nfunction langue() {\n  const choix = CHOIX[pref(\"langue\")];\n  if (choix) return choix;\n  for (const l of cls(\"NSLocale\").preferredLanguages() || []) {        // celles de l'iPhone, par ordre de préférence\n    const t = String(l);\n    if (/^zh/.test(t)) return /Hant|TW|HK|MO/.test(t) ? \"zh-Hant\" : \"zh\";\n    if (DATES[t.slice(0, 2)]) return t.slice(0, 2);\n  }\n  return \"en\";\n}\nfunction dateEcrite(d) {\n  const l = langue(), [modele, jours, mois] = DATES[l], j = d.getDate();\n  // anglais hors États-Unis : le jour passe avant le mois\n  const sens = l === \"en\" && !/^en-(US|CA)|^en$/.test(regionAnglaise()) ? \"{j} {d} {m}\" : modele;\n  return sens.replace(\"{j}\", jours.split(\"|\")[d.getDay()]).replace(\"{d}\", l === \"fr\" && j === 1 ? \"1er\" : j).replace(\"{m}\", mois.split(\"|\")[d.getMonth()]);\n}\nfunction regionAnglaise() {\n  for (const t of cls(\"NSLocale\").preferredLanguages() || []) if (/^en/.test(String(t))) return String(t);\n  return \"en\";\n}\nconst deux = n => String(n).padStart(2, \"0\");\nlet interne = false, minute = -1;\nconst heureActive = () => actif;\nconst minuteActuelle = () => Math.floor(Date.now() / 60000);\n\nconst estHeure = t => typeof t === \"string\" && /^\\d{1,2}[:.]\\d{2}(\\s?[AP]\\.?M\\.?)?$/i.test(t.trim());\nconst estNotre = t => typeof t === \"string\" && /^\\d{2}:\\d{2}\\n/.test(t);\n\nfunction textes() {\n  const d = new Date(), jour = DATES[langue()][1].split(\"|\")[d.getDay()], j = d.getDate(), m = d.getMonth();\n  const date = {\n    \"jeu. 31/12\": jour + \" \" + deux(j) + \"/\" + deux(m + 1),\n    \"31/12/2026\": deux(j) + \"/\" + deux(m + 1) + \"/\" + d.getFullYear()\n  }[pref(\"format\")] || dateEcrite(d);\n  return [deux(d.getHours()) + \":\" + deux(d.getMinutes()), date];\n}\n// Tout ce que le tweak écrit lui-même passe par ici : les crochets laissent alors faire iOS.\nfunction enInterne(action) {\n  const avant = interne;\n  interne = true;\n  try { return action(); } finally { interne = avant; }\n}\nfunction poserHeure(vue) {\n  const [heure, date] = textes(), police = cls(\"UIFont\");\n  const texte = cls(\"NSMutableAttributedString\").alloc().initWithString_(heure + \"\\n\" + date);\n  const mettre = (taille, graisse, debut, longueur) =>\n    texte.call(\"addAttribute:value:range:\", \"NSFont\", police.call(\"systemFontOfSize:weight:\", taille, graisse), [debut, longueur]);\n  mettre(limite(pref(\"tailleHeure\"), 8, 20, 15), 0.3, 0, heure.length);\n  mettre(limite(pref(\"tailleDate\"), 5, 14, 9), 0.23, heure.length + 1, date.length);\n  enInterne(() => {\n    vue.setNumberOfLines_(2);\n    vue.setTextAlignment_(1);\n    vue.setAttributedText_(texte);\n  });\n}\nfunction rendreHeure(vue) {\n  enInterne(() => {\n    vue.setNumberOfLines_(1);\n    vue.setFont_(cls(\"UIFont\").call(\"systemFontOfSize:weight:\", 17, 0.3));\n    vue.setText_(textes()[0]);\n  });\n}\nfunction toutesLesHeures() {\n  minute = minuteActuelle();\n  for (const vue of views(TEXTE)) {\n    const t = vue.text();\n    if (heureActive()) { if (estHeure(t) || estNotre(t)) poserHeure(vue); }\n    else if (estNotre(t)) rendreHeure(vue);\n  }\n}\nhook(TEXTE, \"setText:\", (vue, orig, t) => {\n  if (!interne && heureActive() && estHeure(t)) { poserHeure(vue); return; }\n  if (!interne && vue.numberOfLines() === 2 && !estNotre(t)) enInterne(() => vue.setNumberOfLines_(1));\n  orig();\n});\nhook(TEXTE, \"setAttributedText:\", (vue, orig, t) => {\n  if (!interne && heureActive() && t && estHeure(t.string())) { poserHeure(vue); return; }\n  orig();\n});\n// iOS remet sa grande police en changeant d'application : on garde ses couleurs, puis on repose nos tailles.\nhook(TEXTE, \"applyStyleAttributes:\", (vue, orig) => {\n  if (!heureActive() || !estNotre(vue.text())) { orig(); return; }\n  enInterne(orig);\n  poserHeure(vue);\n});\nhook(TEXTE, \"setFont:\", (vue, orig) => {\n  if (!interne && heureActive() && estNotre(vue.text())) return;\n  orig();\n});\n\n// ======== branchements ========\nfunction tout() {\n  for (const cle of Object.keys(deja)) delete deja[cle];\n  try { toutesLesHeures(); } catch (e) { noter(\"heure : \" + e); }\n}\nonPrefs(tout);\nonSwitch(etat => { actif = etat; tout(); });\nevery(5, () => {\n  if (heureActive() && minute !== minuteActuelle()) toutesLesHeures();\n});\ntout();\n",
+ "iconData": "iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAMAAAAKE/YAAAABgFBMVEX////+///9/v/8/f/8/P77/P7k7P7U4P7M2f7BzvmhsvB/luljfuNJd/RJdvNIdvNWcuBIdfNIdfJIdPJHdPFHc/FHc/BHcvBGcvBGce9Gce5FcO5FcO1Fb+1Fb+xPbd5EbuxEbetDbetDbOpDa+lCa+lGauNCauhCaeZBaehBaedGaOBBaOdBaOZBaOVEZNxAZ+VAZuQ/ZeM+ZOI/Y+A+Y+E9YuE9YeA7YuM+X908YN88X947X948Xts7Xt07Xd04Xd46XNo5Wto4Wdk4WNg3WNc6VtI3V9c3V9Y3VtY0WNs2VdU2VdQxVds2VNQ1VNQvVNo2U9I1U9M1U9I1UdA0UtI0UdEzUNAzT88yT88yTs4yTc0uUNcvTdAxTM0wS8wwSsstSs0wSckvScovSckvSMkuSMkuR8kuR8guRsctRsctRcctRcYtRMYsRMUsQ8UsQ8QpRswrQsQrQsMrQcMqQcIqQMIqQMEqP8EpP8EpPsApPr8pPb8oPb8oPL4fO8ccLVT6AAAOMElEQVR42u2a+VfjyBHHGxnJupIo9x3nJE4mg9bGgA2Ylc2OJ6tBXnswGPCFlgyTzCTZiNwn/3qqL1mWJcvMsDz6Pb4/gNWqrv50dXd1Szb6goBCj9D3Bf1FASUm9JcEFPqygEJfEVBiQn9VQIkJ/TUBhb4uoNA3BJSY0N8UUOhbAkpM6G8LKDGhvyOg0HcFlJjQ3xNQ6PsCSkzoHwgo9EMB9Qh9b9A/ElBiQv9YQKGfCKhH6HuD/qmAQj8TUGJC/1xAPULfG/QvBBT6pYASE/pXAgo9FVBiQn+wSEWmp7PFT4vJevpBhp5yo7hxcYHm3SyCXi9WHarq+kw5L45r1izBX6mKjYrrZfo/22Oy0wXQxZJjGlRWtOZ6lRfHZS6kLpadoqFreUVR8qoOxs76OvdopCvBKSqlaL3orOsSojKc4vRO0dFRsnS3WEpV0VnTlYixrBrV6jpty9FQqhKcpkFDWMw8QjksOWc465HuOBoUzUvO6U5xAbMByFIuJxHlcsCjWdXiIo9pTpOhP1h3ihDOHO2rhOLQ/M6MViEo66kD5xhgIUXtpRxSLBLrNI9pTlE5QesbOCwSb4JAT++Wqioit6TVeFDc9XKyMDPzB7VWc/SjjJS1jRJ4zICOe0uCLsHsI2HmzcSh80hKmX4p0KVqQaHOpBUeCEqtY893AF2qsjBHI12KWiiI3FX0mGJmEZeuDs2DAFkFQ02hzlck2aqWCPRKHJd2ckloSHQ8zAoNaQx6Y400mUNax3FnVE2ZHOVqQSYM0opikDprGqXOARO43rLMORkyqSGZ85FAG3EBNDSwAth6lY4aQLul8H65uiYzaGdtdoGUp0a8g9Sla7BVIJkesayyKYadlLDPuS3F02gjuleaQ5yHhlxHhiZvOl4ytMWgdXfeX6JKriZDSpNkSWNVnkA3qGulHO1kuHBhPuEpKClr1fI89GZcAC3JSNa3nDV3Cl2euc9mm1faTNEOE7vc4rsKd4QjQ5cLUG0kMch0VUG45r0nQuO0722Wy2nQiE5HWgo9j3nY2LPyTNYOvrlVMmDxaSpc71HjDcfKLYDecPJ0rWtOeXNJaFgtTqmymQ4t8UkDa2hnpwr925hp0uIpgEO6Hqw+Z2+Lm1Qcc4VBP9mqxBFKnk5TgWw5laWgN/csy6tUwH8lAj2tW2GrCueUHc+trBXWgMkhNTiRJUuwXeemjVbK5UplY+qk7BkkB0ooP4+1geuzVVjeSoLemtPmnlMmHyqRhVgJb1c8vobMjmVoiiIriqZbLquEHUCjOO+uIIDe3ErS5g7NHqsruleJ36w4KtsINrcSq6Mkj5tbC6F1un3Jpi5Pz2yaFdpkQ5c7OsuByHQ34jfDqESbnYHeTlcE2qtEStnuJkNKiJzZ5NAIQ68QYehEx5AcVtjsiBtsOmsKnRyaW0kGew9oND1SkQwYWgE0M0iGxswrbEM058BYq7DDm84dQvPTjQSnSziySbwHEiPAkWZKgsbMiKV6zZtjdk2J7pW6l8K8jXbSNQM9V4qiJyqWvip729TGYqrMOd2udAyZHzyUyv52/L5LVyHOPNspYLeH3nY1aZXM5BUEaQOe+iRGDXtkh9rt8SPE3hzzTseQ+CJUYPHOtWmwQwn3dTfQsFvx8/MTr+N1XDPPj0NKaMQ059KBB0yJxVk23XmuvTye7iuLAr2DdtNVi0DXpsX7qkJlDPcrWJ6trIQJbHuBw92Ka4PLFTosiulV5gzCQGudSqqbd4DefcLEAWFlhSf2BU1hw0KeZZ4cyhfcedsdhx3hYVHX0qH30rXdmUJvR8r5hN3lBbtueDqeMYwJOqdQZuijtutW5lv0+LlGdXfSHaH9dNWm0J1apDycJ1zbHZ2dJFS3tsAdT3XwR/ec3XmTXS+5xZjeBTrBkG+8eXc3mxlSndmpJTG7lszPfs7u3UPDjE+Ebqa1tR3ZUvKF5CDwEcPLcFGU0IfpmoGOFNfgoum6UUMODdMjxZdbUMJtcD/Far8ZPkl3agvA3gG603GbtSeWtR8xjEQoBaeeD5+/vWayUZ3t4BKSnzT37xLasXV4boJTtGy5+2Fr7HSM9GGNjwZRyAOuVhlz58N6SntDvp41r/7hu0IPp9ARJwo7aXBA6BzL06Fhc8jU5J4MlutgLOppQHWWO6Z9T4NuzKteqxNFIu3Rolq9AeFYlcnRQ7aGtRoxq5GtF7+KsZt1cNC0+ctlu0kcHtgKG/h8020ezKgZNgtWbEqbnXpjgRKg6y4LUyfg0GbQoUVuvd4xw/OO2Rl24IY1na7DOnEwfbB1cQEed/bwbdQKT2Zlc+o67Cz0yUAuuLeFdqcv+vli1sPX8m6j4amcAGlQYmh8y5CgMerBkvH7ZvhDC1z6oEoeC2JSZNpRDD0MX+A0mo2F0M246kN9wWv5IQn1qhQ9ToevQI1hHXtouAX+jAjQ2KOR8poVS6OVaMNsX+00mouUCM1fy4cvwdmbaHgDDS1g5zK9Axb43T4xgde2Q9rWImgpJlnSp9B0Nuam/bgNNH8GTHhZjN018FjE3uqv4uNEk0F7FBpPTi8j0swlqdZRw8T5DtCr8mqi5FXqrjGEJyYk5Xi4cAdkY8iYCTR2AX8KLxrEPM0jccmruSox463cNtKL5jTxPyzMfFMF79cLwwafiA0vzB4cOt0jzAVe70CZbSUd+iCuRsfUU2V2GtTIG9qGriokAcCXgvbQa0wzr2tze/s5ZOWmZ6V71I1OmLiNWCtpmoc+aHaGqQobaDaew1XdLhTsujccPm/MbBnPuf0zauwNF2hak5d4zYPbQh8sSJJRb43GwbMXoGf4U3y4mOLXSUqvlQr90fuI+vjovoU+ElDomYBCzwWUmNC/FlDoYwH1CH1v0C8E1CP0vUG3s0Xm0WH74Qh9kq2RDzpuf3InOoQAvMBBiBUTLekjG/rloQHfBul2//BOkPu+PxpBGPoz2B8fQ+Govyz0yywdtzUF/whi1H753jo88W0TP58Ypj3qH/Lidtuv4y/w7ONPlnKzFHReVdXCHUAfjhq6yn4Jour26JAXj0wNSvK6f/jgoNsjm7iiymvUJYTZ1vO4PG8sC32cLXgQLBRaJ8fvqZf9FmGmgcbUrZOXxy9HI0OlXQHo9lKeloHun4FC5qN2u3vUbXcj1+32EbvoRi9iagcGYdXh52uU3gjaR2cQZtyRu4bGGc/vc8RRAOvfDyAH0gJ8HYwYKJQHwVmilyMINCUFexLzvD46gp4o+BMhXxr6JFPH5Ld99bNj+Nwd+TZ5O2FYZ6MuvjkqGBA5a4TvnvSJqU0vYur6FmQhRev2u91WYGJI7fikC+HPayYZBOhP92QZZUP3ezTl+T3ccD1c/nrBhyagUYyik+Z6Z9hUMf2ktntnkO0g5Y+IH4tA9/q4vtHyPwdokj0A+si3+VKCPyqG69LmODQZZSsRGgYlAPl4FA59Emnd7x37hhmMWreE7mfqJIQe0akIr9J1jK7aoyn0MbYcMejjZEd4Pvb6EIdRQOcw1DoZ+cfcixEc95dRNvRZCN1jgGcQMIvkgaAXQvewLYfuLfI3GvVoxtC6Z7grYBxC9+4cemSTdFr3u13aimr7t4Xu+ZaGv9ODb/U0GChWelvo0yyd9Rl0N2ATsXt62vMLNH1NobFtCJ3qrReYCknKugkRn5Zy6NNllA19zqFDz6fj8bmPpzdefzPQYwodLIK2yPan6WbL778r9FmmQmgfI0FzGk7UZKPQx3yeBydgGUKfpDo7IZHGpyOcnbldCH1ytozQeaZOGXSfIKnhMQ13oNfn0H1sOWHQ/XRn45ZpwemUbN0mNwyh++fL6PbQ+YjU1nkU+jwLmkwhnK1pLa01Pv18oYM+mR74vDNV73QGepwBPfGDCXD3e2OfZHwe6ttCD7I0PmfQPbYj3ARTnYfQp9iUbJ4ADRd0Ec+66rXsQmuCC7kvUg2MwzU+WEbZkY5ARxPFORzWxjAMPA/iIfFJIsfQ5wPSJz/qyDfgx+oKZAj43A+h6WCG0MtFepwpDs34tN4YOjLuWQW71RvTQlVtQW7u3dADM460XyDnPf88dHNKD6HaOIAuB3RMcPo8j6e880yibOjJgEGfT1hLN/5kcoMJVGglKLDzfBDcUH6AhkDr+LxHcjrvO83Qeb0Fpi26psEpXZc3xnTm+YM7hB7QTAGorV7LJCemlj+gPaHPI3mVzWkMHW5EXIMrSorTPKvjDwY++/Iwz+7ouhUM7hB6PL6kzaoabdSEQJ1fG2H2VgwjBn0dGevBa1vlpuQf9kmHhJdQJ9dZEwRNMjXm0JPxVY8+N9M2TSiaTC4musJKdNIB6MsghB5EHA0CW5tWz2sWdhno0wd0esOcqZSkW0ED9ZWpqfy9BWGGslODFKnG6c1CaKDuGaw6HMpbxOPnA30xmUJPxpPrC/zUZFqwnJjv8eV1Cxe1ri8mLRvUuoRa4acZ6svrMa5umIXe9RWpTw2jildKgL7IFJ/TY3p1EVxjvR5MuMFk8IaXXAVv3wZX+M7r8FNUE1L95vo6uOT1sWFU85XmlAk9uZqFxg1jTWZZeAkJHv8wSWqeVh9Pr+eG9uK9oS8/o9nXDi4ejNDlIl28aZGDM6TQwdXF5UNRBvTbFk2tinEzuRQJmryZmTygQF+iV4v06duWjp+uzNdvPn31cIQy7r/+7O3rN9c3rx4S8yt0laHfvLq6urh4dfWQhH4roB6h7w36dwIKvRFQYkK/FVDo9wJKTOg/CCj0RwElJvRnAgr9SUCJCX0toNCfBZSY0H8RUGJC/1VAob8JKDGh/y6g0D8EFPqngBIT+l8CSkzofwso9B8Bhf4roMSE/p+AeoS+L/0f31uvFiSPdKYAAAAASUVORK5CYII="
+}
